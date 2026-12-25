@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Christmas Bingo Caller</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #fafafa;
+      color: #111;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    header h1 {
+      font-size: 1.4rem;
+      letter-spacing: 0.04em;
+    }
+    header p {
+      font-size: 0.9rem;
+      color: #666;
+      margin-top: 4px;
+    }
+    .current-card {
+      background: #fff;
+      border: 2px solid #111;
+      border-radius: 12px;
+      padding: 28px 16px;
+      text-align: center;
+      margin-bottom: 16px;
+      min-height: 140px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    .current-num {
+      font-size: 3.5rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .current-name {
+      font-size: 1.35rem;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+    .placeholder {
+      color: #888;
+      font-size: 1.05rem;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    button {
+      font-size: 1.05rem;
+      font-weight: 600;
+      padding: 14px;
+      border-radius: 10px;
+      border: 2px solid #111;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button.primary {
+      background: #111;
+      color: #fff;
+    }
+    button.primary:disabled {
+      background: #ccc;
+      border-color: #ccc;
+      color: #666;
+      cursor: not-allowed;
+    }
+    button.secondary {
+      background: #fff;
+      color: #111;
+    }
+    .confirm-bar {
+      display: none;
+      background: #fff3cd;
+      border: 2px solid #111;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .confirm-bar p {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .confirm-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .confirm-actions button {
+      padding: 10px;
+      font-size: 0.95rem;
+    }
+    .history {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .history h2 {
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #555;
+      margin-bottom: 12px;
+    }
+    .drawn-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .drawn-list li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #f4f4f4;
+      font-size: 1rem;
+    }
+    .drawn-list li.latest {
+      background: #111;
+      color: #fff;
+      font-weight: 600;
+    }
+    .badge {
+      display: inline-block;
+      min-width: 30px;
+      text-align: center;
+      font-weight: 700;
+    }
+    .empty-msg {
+      color: #888;
+      font-size: 0.95rem;
+      text-align: center;
+      padding: 8px 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CHRISTMAS BINGO</h1>
+    <p id="statusText">0 of 36 drawn</p>
+  </header>
+
+  <div class="current-card">
+    <div id="currentDisplay" class="placeholder">Tap "Next Number" to start</div>
+  </div>
+
+  <div class="controls">
+    <button id="nextBtn" class="primary">Next Number</button>
+    <button id="newGameBtn" class="secondary">Start New Game</button>
+  </div>
+
+  <div id="confirmBar" class="confirm-bar">
+    <p>Clear current game and start over?</p>
+    <div class="confirm-actions">
+      <button id="confirmYesBtn" class="primary">Yes, Reset</button>
+      <button id="confirmNoBtn" class="secondary">Cancel</button>
+    </div>
+  </div>
+
+  <section class="history">
+    <h2>Numbers Drawn (Newest First)</h2>
+    <ul id="drawnList" class="drawn-list"></ul>
+    <p id="emptyMsg" class="empty-msg">No numbers drawn yet.</p>
+  </section>
+
+  <script>
+    const ITEMS = {
+      1: "Rudolf",
+      2: "Xmas tree",
+      3: "Present (tall)",
+      4: "Present (long)",
+      5: "Ornament (solid)",
+      6: "Ornament (striped)",
+      7: "Santa hat",
+      8: "Holly berries",
+      9: "Wreath (formal)",
+      10: "Wreath (fun)",
+      11: "Lights",
+      12: "Santa face",
+      13: "Santa sleigh",
+      14: "Present bag",
+      15: "Present ornament",
+      16: "Bow",
+      17: "Teddy bear",
+      18: "Santa",
+      19: "Snowflake flurry",
+      20: "Snowflake",
+      21: "Angel",
+      22: "Toy car",
+      23: "Candy cane",
+      24: "Nutcracker",
+      25: "Snow angel",
+      26: "3 candy canes",
+      27: "Wrapping paper (roll)",
+      28: "Model train",
+      29: "Elf",
+      30: "Polka dot ornament",
+      31: "Cookies",
+      32: "Stocking",
+      33: "Snowman",
+      34: "Gingerbread man",
+      35: "Mitten",
+      36: "Bell"
+    };
+
+    const STORAGE_KEY = "christmas_bingo_drawn_v1";
+    const TOTAL = 36;
+
+    const statusText = document.getElementById("statusText");
+    const currentDisplay = document.getElementById("currentDisplay");
+    const nextBtn = document.getElementById("nextBtn");
+    const newGameBtn = document.getElementById("newGameBtn");
+    const confirmBar = document.getElementById("confirmBar");
+    const confirmYesBtn = document.getElementById("confirmYesBtn");
+    const confirmNoBtn = document.getElementById("confirmNoBtn");
+    const drawnList = document.getElementById("drawnList");
+    const emptyMsg = document.getElementById("emptyMsg");
+
+    let drawn = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(drawn));
+    }
+
+    function drawNext() {
+      confirmBar.style.display = "none";
+      const remaining = [];
+      for (let i = 1; i <= TOTAL; i++) {
+        if (!drawn.includes(i)) remaining.push(i);
+      }
+      if (remaining.length === 0) return;
+
+      const pick = remaining[Math.floor(Math.random() * remaining.length)];
+      drawn.unshift(pick); // newest first
+      saveState();
+      render();
+    }
+
+    function resetGame() {
+      drawn = [];
+      saveState();
+      confirmBar.style.display = "none";
+      render();
+    }
+
+    function render() {
+      statusText.textContent = `${drawn.length} of ${TOTAL} drawn`;
+      nextBtn.disabled = drawn.length >= TOTAL;
+      nextBtn.textContent = drawn.length >= TOTAL ? "All Numbers Drawn" : "Next Number";
+
+      if (drawn.length === 0) {
+        currentDisplay.className = "placeholder";
+        currentDisplay.innerHTML = 'Tap "Next Number" to start';
+        drawnList.innerHTML = "";
+        emptyMsg.style.display = "block";
+        return;
+      }
+
+      emptyMsg.style.display = "none";
+      const latest = drawn[0];
+      currentDisplay.className = "";
+      currentDisplay.innerHTML = `
+        <div class="current-num">#${latest}</div>
+        <div class="current-name">${ITEMS[latest]}</div>
+      `;
+
+      drawnList.innerHTML = drawn
+        .map(
+          (num, idx) =>
+            `<li class="${idx === 0 ? "latest" : ""}">
+              <span class="badge">#${num}</span>
+              <span>${ITEMS[num]}</span>
+            </li>`
+        )
+        .join("");
+    }
+
+    nextBtn.addEventListener("click", drawNext);
+    newGameBtn.addEventListener("click", () => {
+      if (drawn.length === 0) return;
+      confirmBar.style.display = "block";
+    });
+    confirmYesBtn.addEventListener("click", resetGame);
+    confirmNoBtn.addEventListener("click", () => {
+      confirmBar.style.display = "none";
+    });
+
+    render();
+  </script>
+</body>
+</html>
